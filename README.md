@@ -22,4 +22,4 @@ yarn build
 firebase deploy
 ```
 
-This web-app is built using [create-react-app](https://github.com/facebook/create-react-app)
+This web-app is built using [Vite](https://vite.dev) (requires Node 22.22 or newer)
