@@ -1,5 +1,7 @@
 import actionType from "../actions/actionTypes"
-import UUIDV4 from 'uuid/v4'
+import { format } from 'date-fns'
+import { v4 as UUIDV4 } from 'uuid'
+import { loadCatalog, saveCatalog } from '../utils/photoStorage'
 
 const initialState = {
   catalog: [],
@@ -10,27 +12,23 @@ const initialState = {
 export default (state = initialState, action) => {
   switch (action.type) {
     case actionType.INIT:
-      const loadedImages = localStorage.getItem('mpc-images');
-      if (loadedImages) {
-        state.catalog = JSON.parse(loadedImages);
-      }
       return {
-        ...state
+        ...state, catalog: loadCatalog()
       }
     case actionType.ADD_PHOTO_REQUEST:
       return {
         ...state, loading: true
       }
     case actionType.ADD_PHOTO_SUCCESS:
-      state.catalog.push({
+      const extendedCatalog = [...state.catalog, {
+        ...action.payload,
         id: UUIDV4(),
         isSelected: false,
-        ...action.payload,
-        date: action.payload.date.toISOString().slice(0, 10)
-      });
-      localStorage.setItem('mpc-images', JSON.stringify(state.catalog));
+        date: format(action.payload.date, 'yyyy-MM-dd')
+      }];
+      saveCatalog(extendedCatalog);
       return {
-        ...state, loading: false
+        ...state, catalog: extendedCatalog, loading: false
       }
     case actionType.ADD_PHOTO_FAILED:
       return {
@@ -42,15 +40,10 @@ export default (state = initialState, action) => {
       }
     case actionType.DELETE_PHOTO_SUCCESS:
       const phtoIds = action.payload.photoIds;
-      phtoIds.forEach(photoId => {
-        const photo = state.catalog.find(item => item.id === photoId);
-        if (photo) {
-          state.catalog.splice(state.catalog.indexOf(photo), 1);
-          localStorage.setItem('mpc-images', JSON.stringify(state.catalog));
-        }
-      })
+      const remainingCatalog = state.catalog.filter(item => !phtoIds.includes(item.id));
+      saveCatalog(remainingCatalog);
       return {
-        ...state, loading: false
+        ...state, catalog: remainingCatalog, loading: false
       }
     case actionType.DELETE_PHOTO_FAILED:
       return {
